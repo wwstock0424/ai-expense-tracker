@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* 簡潔風格：米白底、奶茶棕主色、細線；固定淺色主題（不使用漸層） */
+:root {
+  color-scheme: light;
+  --background: #f8f4ee;
+  --foreground: #2b2520;
+  --card: #ffffff;
+  --subtle: #82776d;
+  --line: #ece5db;
+  --accent: #8a6a52;
+  --outer: #eee8df;
+  --expense: #d9534f;
+  --income: #3f8f6b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-expense: var(--expense);
+  --color-income: var(--income);
+  --shadow-soft: 0 0 0 1px var(--line);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--outer);
+  color: var(--foreground);
+  font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 橫向滑動區塊隱藏捲軸（仍可手指滑動） */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
