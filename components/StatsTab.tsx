@@ -152,7 +152,7 @@ export default function StatsTab({ today }: { today: string }) {
                 <p className="text-lg font-semibold">{fmt(stats.incomeTotal)}</p>
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-white/70">金額皆為 TWD</p>
+            <p className="mt-2 text-[11px] text-white/70">幣別：TWD</p>
           </div>
 
           {mode === "year" && stats.months && (

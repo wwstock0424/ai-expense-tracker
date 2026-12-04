@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import DateStrip from "@/components/DateStrip";
+import EntrySheet from "@/components/EntrySheet";
 import { addDays } from "@/lib/date";
 import { categoryMeta, fmt } from "@/lib/categories";
 import { apiFetch } from "@/lib/api";
@@ -32,6 +33,9 @@ export default function RecordTab({ today, currentUserId }: { today: string; cur
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const closeSheet = useCallback(() => setEditing(null), []);
 
   const days = useMemo(() => {
     const first = addDays(today, -PAST_DAYS);
@@ -101,6 +105,12 @@ export default function RecordTab({ today, currentUserId }: { today: string; cur
     }
   }
 
+  function afterChange(text: string) {
+    setEditing(null);
+    setMessage({ kind: "ok", text });
+    setRefresh((n) => n + 1);
+  }
+
   // day 與目前選中日期不同 → 還在載入
   const loading = !loadError && day?.date !== selected;
   const [y, m] = selected.split("-");
@@ -134,7 +144,7 @@ export default function RecordTab({ today, currentUserId }: { today: string; cur
             <p className="mt-1 text-xl font-bold text-income">{loading ? "—" : fmt(day?.income ?? 0)}</p>
           </div>
         </div>
-        <p className="mb-2 text-right text-[11px] text-subtle">金額皆為 TWD</p>
+        <p className="mb-2 text-right text-[11px] text-subtle">幣別：TWD</p>
 
         {loadError && <p className="py-6 text-center text-expense">{loadError}</p>}
         {!loadError && !loading && day?.entries.length === 0 && (
@@ -149,24 +159,39 @@ export default function RecordTab({ today, currentUserId }: { today: string; cur
             {day.entries.map((en) => {
               const meta = categoryMeta(en.category);
               const income = en.category === "收入";
-              return (
-                <li key={en.id} className="flex items-center gap-3 rounded-2xl bg-card p-3.5 shadow-soft">
+              const mine = en.userId === currentUserId;
+              const row = (
+                <>
                   <span
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
                     style={{ backgroundColor: `${meta.color}26` }}
                   >
                     {meta.icon}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{en.note || en.analysis}</p>
-                    <p className="truncate text-xs text-subtle">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{en.note || en.analysis}</span>
+                    <span className="block truncate text-xs text-subtle">
                       {en.category} · 👤 {en.userName}
-                      {en.userId === currentUserId && "（我）"}
-                    </p>
-                  </div>
-                  <p className={`shrink-0 font-semibold ${income ? "text-income" : "text-foreground"}`}>
+                      {mine && "（我）"}
+                    </span>
+                  </span>
+                  <span className={`shrink-0 font-semibold ${income ? "text-income" : "text-foreground"}`}>
                     {en.amount === null ? "—" : `${income ? "+" : "-"}${fmt(en.amount)}`}
-                  </p>
+                  </span>
+                </>
+              );
+              const box = "flex w-full items-center gap-3 rounded-2xl bg-card p-3.5 text-left shadow-soft";
+              // 只有自己記的帳可以點開修改
+              return (
+                <li key={en.id}>
+                  {mine ? (
+                    <button type="button" onClick={() => setEditing(en)} className={box}>
+                      {row}
+                      <span aria-hidden className="shrink-0 text-subtle">›</span>
+                    </button>
+                  ) : (
+                    <div className={box}>{row}</div>
+                  )}
                 </li>
               );
             })}
@@ -201,6 +226,18 @@ export default function RecordTab({ today, currentUserId }: { today: string; cur
           </button>
         </form>
       </div>
+
+      {editing && (
+        <EntrySheet
+          entry={editing}
+          onClose={closeSheet}
+          onSaved={(date) => {
+            if (days.includes(date)) setSelected(date);
+            afterChange(`已更新（${date}）`);
+          }}
+          onDeleted={() => afterChange("已刪除")}
+        />
+      )}
     </>
   );
 }
